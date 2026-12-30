@@ -1,3 +1,7 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 # ExileAppraiser(流亡鑑價)專案守則
 
 > 2026-09-28 由 `poe-price-zh` 改名:英文 ExileAppraiser、slug `exile-appraiser`、中文顯示名「流亡鑑價」。
@@ -5,7 +9,7 @@
 
 Path of Exile 查價工具(Electron + TypeScript)。把 `apt-patched`(Awakened PoE Trade 繁中 fork,PoE1)與
 `ee2-patched`(Exiled Exchange 2 繁中 fork,PoE2)合併成一支 app;設計參考 poenavi(日文客戶端用的 PoE1/PoE2 一體查價)。
-**獨立 git repo**,位於 `D:\codeproject\exile-appraiser\`(2026-10-06 從 Pob2 底下搬出;PobTools 在 `../Pob2`,apt-patched / ee2-patched 在 `../過時專案`),不併進 PobTools。
+**獨立 git repo**,位於 `C:\src\exile-appraiser\`(2026-10-06 從 Pob2 底下搬出,原在 `D:\codeproject\`;PobTools 在 `../Pob2`,apt-patched / ee2-patched 在 `../過時專案`),不併進 PobTools。
 
 ## 佈局(npm workspaces)
 | 目錄 | 內容 | 規則 |
@@ -215,16 +219,19 @@ Path of Exile 查價工具(Electron + TypeScript)。把 `apt-patched`(Awakened P
     面板 / 設定 / 框選層 / 兩個徽章層都沒有 → 延遲 500 ms `hide()`,有東西立刻 `showInactive()`(`main/src/windowing/overlay-idle.ts`;只藏 / 只再顯示自己藏的,遊戲失焦 / detach 交還套件;
     `OverlayWindow.isInteractable` setter 在 `activateOverlay` 前同步顯示;查價熱鍵讀剪貼簿前 `wake()`)。**新增畫在 overlay 上的東西一定要接進 `overlayLayers` / App.vue 的回報**,否則遊戲前景時視窗可能藏著;
     限流狀態鈕只在 `panelVisible` 時掛載(展開時的 1 秒輪詢跟著停)。
-    30.1(未量測,使用者裁定):倉庫頁籤捲動只在「開著 + 遊戲前景 + **按住 Ctrl**」才持有 uiohook 掛鉤(`stashScrollShouldHold`);Ctrl 由 `main/src/ctrl-watch.ts` 常駐 PowerShell + `Add-Type` C# 每 50 ms `GetAsyncKeyState` 偵測
-    (只在前景 + 開著時輪詢、10 分鐘不需要就關;不裝掛鉤、不送輸入);用不了(Wine 沒有 PowerShell 等)→ 退回前景期間一直持有。
+    30.1(未量測,使用者裁定):倉庫頁籤捲動只在「開著 + 遊戲前景 + **按住 Ctrl**」才持有 uiohook 掛鉤(`stashScrollShouldHold`);Ctrl 由 `main/src/ctrl-watch.ts` 每 50 ms 經 koffi(`win-native.ts`)`GetAsyncKeyState` 偵測
+    (只在前景 + 開著時輪詢、10 分鐘不需要就關;不裝掛鉤、不送輸入);用不了(非 Windows、DLL 載入不了)→ 退回前景期間一直持有。
     30.5(未量測):硬體加速改為設定 `hardwareAcceleration`(預設 false = 改版前一律關;`main/src/hw-accel.ts`):main 在 `migrateLegacyConfig` 之後、ready 前同步讀 config.json,selftest / 控制參數 / 第二實例一律關;
     不進 host-config,改了要重新啟動(設定 › 一般「立即重新啟動」= IPC `app-relaunch`:renderer 送整份設定、main 寫檔再 `relaunchSelf`;`hw-accel-active` 回這次啟動的值;兩者 `preview: false`)。
 
 ## 指令
 ```bash
-npm install                      # 一次裝完四個 workspace(含 Electron)
-npm test                         # verify-data + poe1 vitest + poe2 vitest(parser 回歸網 + realm golden query + 離線交易層)
-npm run typecheck                # core / poe1 / poe2(tsc + vue-tsc)/ renderer(vue-tsc)/ main
+npm install                      # 一次裝完六個 workspace(core / poe1 / poe2 / regex / renderer / main,含 Electron)
+npm test                         # verify-data + core / poe1 / poe2 / regex / renderer(兩份 vitest 設定)/ main 的 vitest
+npm run typecheck                # core / poe1 / poe2(tsc + vue-tsc)/ regex / renderer(vue-tsc)/ main
+npx vitest run test/foo.test.ts  # 單一測試:在該 workspace 目錄下跑(例 cd poe2 後)
+npx vitest run -c vitest.vue.config.mts test-vue/foo.test.ts   # renderer 的元件掛載測試(test-vue/)要用這份設定
+npm run build-ocr                # 內建 OCR 原生模組(native/ocr,Rust 1.95);npm run package 會先跑它
 npm run check -- <物品.txt> [--game poe2] --realm both [--online]   # 無頭驗證:兩區 payload / 端點 / 網頁網址;--online 真的打(可能被 CF 擋)
 npm run cli --workspace regex -- --game poe1 --page map_mods --lang zh --mode any --random 7,5   # Regex 無頭產生 + Verify(--list 列頁面)
 node scripts/gen-regex-data.mjs --from ../Pob2/pob-zh-engine   # Regex 資料產生(regex/gen/*.py 讀 pob-zh-engine/tools 的本機 GGPK 抽取)→ data/regex/regex_poe{1,2}.json + MANIFEST;在 worktree 裡 --from 要給絕對路徑
